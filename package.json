@@ -1,0 +1,59 @@
+{
+  "name": "n8n-nodes-erechnungsampel",
+  "version": "1.0.0",
+  "description": "Validate, visualize, and convert German e-invoices (XRechnung and ZUGFeRD/Factur-X) with the official KoSIT validator via eRechnungsAmpel.",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "e-rechnung",
+    "erechnung",
+    "xrechnung",
+    "zugferd",
+    "factur-x",
+    "en16931",
+    "kosit",
+    "invoice-validation"
+  ],
+  "license": "MIT",
+  "homepage": "https://erechnungsampel.de/en/docs",
+  "author": {
+    "name": "Nelson José Dias Mello Ltda. (Minha Landing)",
+    "email": "kontakt@erechnungsampel.de",
+    "url": "https://erechnungsampel.de"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Minha-Landing/n8n-nodes-erechnungsampel.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Minha-Landing/n8n-nodes-erechnungsampel/issues"
+  },
+  "main": "index.js",
+  "scripts": {
+    "build": "n8n-node build",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "scan": "npx --yes @n8n/scan-community-package n8n-nodes-erechnungsampel",
+    "test": "node --test test/*.test.mjs"
+  },
+  "files": ["dist"],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": ["dist/credentials/ERechnungsAmpelApi.credentials.js"],
+    "nodes": ["dist/nodes/ERechnungsAmpel/ERechnungsAmpel.node.js"]
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "^1.4.3",
+    "@types/node": "^22.15.0",
+    "eslint": "^9.26.0",
+    "n8n-workflow": "*",
+    "typescript": "^5.8.3"
+  },
+  "publishConfig": { "access": "public", "provenance": true },
+  "engines": { "node": ">=20.15" }
+}

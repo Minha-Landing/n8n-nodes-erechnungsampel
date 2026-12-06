@@ -1,0 +1,28 @@
+{
+	"node": "n8n-nodes-erechnungsampel.eRechnungsAmpel",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Finance & Accounting", "Utility"],
+	"alias": [
+		"XRechnung",
+		"ZUGFeRD",
+		"Factur-X",
+		"E-Rechnung",
+		"EN 16931",
+		"KoSIT",
+		"e-invoice",
+		"invoice validator"
+	],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://erechnungsampel.de/en/docs/authentication"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://erechnungsampel.de/en/docs"
+			}
+		]
+	}
+}

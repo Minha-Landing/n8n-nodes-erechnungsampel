@@ -5,7 +5,7 @@ Official n8n community node for **[eRechnungsAmpel](https://erechnungsampel.de)*
 ## Operations
 
 ### Invoice
-- **Validate** (`POST /v1/validate`): Validates an XRechnung (UBL/CII XML) or ZUGFeRD/Factur-X (PDF/A-3) binary file with the official KoSIT validator. Returns the traffic light (`green`, `yellow`, `red`), structured rule violations (`BR-*`, `BR-DE-*`, `ERA-*`) in German or English, and extracted invoice summary data (`invoice`).
+- **Validate** (`POST /v1/validate`): Runs 4-layer validation on an XRechnung (UBL/CII XML) or ZUGFeRD/Factur-X (PDF/A-3) binary file — official **KoSIT validator** (`BR-*`, `BR-DE-*`, `ERA-*`), **SEPA IBAN Mod-97**, **ZUGFeRD PDF-vs-XML visual check** (*Sichtbild-Abgleich*), and optional live **EU VIES VAT ID** check (`Check EU VAT ID via VIES` → `?check_vies=true`). Returns the traffic light (`green`, `yellow`, `red`), structured rule violations in German or English, `checks`, and extracted `invoice` summary data.
 - **Visualize as PDF** (`POST /v1/visualize`): Renders an XRechnung XML or ZUGFeRD PDF into a readable German PDF (`rechnung.pdf`) and exposes validation headers (`trafficLight`, `format`, `profile`, `errors`, `warnings`) in the item JSON.
 
 ### Conversion

@@ -183,6 +183,20 @@ export class ERechnungsAmpel implements INodeType {
 				description: 'Name of the binary property containing the XRechnung XML or ZUGFeRD PDF file',
 			},
 			{
+				displayName: 'Check EU VAT ID via VIES',
+				name: 'checkVies',
+				type: 'boolean',
+				default: false,
+				displayOptions: {
+					show: {
+						resource: ['invoice'],
+						operation: ['validate'],
+					},
+				},
+				description:
+					'Whether to additionally verify seller and buyer EU VAT IDs live against the European Commission VIES registry',
+			},
+			{
 				displayName: 'Input Binary Field',
 				name: 'binaryPropertyName',
 				type: 'string',
@@ -406,6 +420,7 @@ export class ERechnungsAmpel implements INodeType {
 
 				if (resource === 'invoice' && operation === 'validate') {
 					const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
+					const checkVies = this.getNodeParameter('checkVies', i, false) as boolean;
 					const language = this.getNodeParameter('language', i, 'de') as string;
 					const binaryMeta = this.helpers.assertBinaryData(i, binaryPropertyName);
 					const fileBuffer = await this.helpers.getBinaryDataBuffer(i, binaryPropertyName);
@@ -415,13 +430,20 @@ export class ERechnungsAmpel implements INodeType {
 						binaryMeta.fileName,
 					);
 
+					const headers: Record<string, string> = {
+						'Accept-Language': language,
+						'Content-Type': contentType,
+					};
+					let validateUrl = `${baseUrl}/v1/validate`;
+					if (checkVies) {
+						validateUrl += '?check_vies=true';
+						headers['X-Erechnung-Check-Vies'] = '1';
+					}
+
 					const requestOptions: IHttpRequestOptions = {
 						method: 'POST',
-						url: `${baseUrl}/v1/validate`,
-						headers: {
-							'Accept-Language': language,
-							'Content-Type': contentType,
-						},
+						url: validateUrl,
+						headers,
 						body: fileBuffer,
 						json: false,
 						returnFullResponse: true,

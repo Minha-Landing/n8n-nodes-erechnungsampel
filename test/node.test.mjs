@@ -111,6 +111,47 @@ test('invoice:validate sends raw XML bytes and parses validation report JSON', a
 	assert.equal(output[0].json.requestId, 'req-val-1');
 });
 
+test('invoice:validate sends check_vies query & header when Check EU VAT ID via VIES is enabled', async () => {
+	const node = new ERechnungsAmpel();
+	const xmlBuffer = Buffer.from('<?xml version="1.0"?><CrossIndustryInvoice/>');
+	const { ctx, calls } = createMockContext({
+		params: {
+			resource: 'invoice',
+			operation: 'validate',
+			binaryPropertyName: 'invoice',
+			checkVies: true,
+			language: 'de',
+		},
+		binary: {
+			invoice: {
+				meta: { mimeType: 'application/xml', fileName: 're-2026.xml' },
+				buffer: xmlBuffer,
+			},
+		},
+		httpHandler: async () => ({
+			statusCode: 200,
+			headers: { 'X-Request-Id': 'req-vies-1' },
+			body: JSON.stringify({
+				traffic_light: 'green',
+				valid: true,
+				errors: 0,
+				warnings: 0,
+				violations: [],
+				checks: {
+					iban: { iban: 'DE02120300000000202051', status: 'valid' },
+					vat_ids: [{ role: 'seller', vat_id: 'DE123456789', status: 'valid' }],
+				},
+			}),
+		}),
+	});
+
+	const [output] = await node.execute.call(ctx);
+	assert.equal(calls[0].url, 'https://api.erechnungsampel.de/v1/validate?check_vies=true');
+	assert.equal(calls[0].headers['X-Erechnung-Check-Vies'], '1');
+	assert.equal(output[0].json.checks.iban.status, 'valid');
+	assert.equal(output[0].json.checks.vat_ids[0].status, 'valid');
+});
+
 test('invoice:visualize returns readable PDF binary and parsed X-Erechnung-* headers', async () => {
 	const node = new ERechnungsAmpel();
 	const pdfIn = Buffer.from('%PDF-1.7 ZUGFeRD');

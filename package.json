@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-erechnungsampel",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Validate, visualize, and convert German e-invoices (XRechnung and ZUGFeRD/Factur-X) with the official KoSIT validator via eRechnungsAmpel.",
   "keywords": [
     "n8n-community-node-package",

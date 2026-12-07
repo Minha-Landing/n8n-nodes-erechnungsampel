@@ -28,7 +28,7 @@ export class ERechnungsAmpelApi implements ICredentialType {
 			required: true,
 			placeholder: 'era_live_...',
 			description:
-				'API key created in your eRechnungsAmpel dashboard (starts with era_live_). API access requires the Pro plan.',
+				'API key created in your eRechnungsAmpel dashboard (starts with era_live_). Included from the Free plan (50 checks/month, up to 2 active keys; Starter: 500; Pro: 3,000).',
 		},
 		{
 			displayName: 'Base URL',

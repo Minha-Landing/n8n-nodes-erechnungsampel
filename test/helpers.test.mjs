@@ -67,3 +67,81 @@ test('generateIdempotencyKey produces valid printable ASCII keys', () => {
 	const key = helpers.generateIdempotencyKey(0);
 	assert.match(key, /^[\x21-\x7e]{1,255}$/);
 });
+
+test('extractApiProblem decodes RFC 9457 JSON from objects, ArrayBuffers, and Buffers', () => {
+	const rfc402 = {
+		type: 'https://erechnungsampel.de/docs/errors#insufficient_credits',
+		title: 'Insufficient credits',
+		status: 402,
+		code: 'insufficient_credits',
+		detail: 'Ihr Guthaben reicht für diesen Vorgang nicht aus.',
+		request_id: 'req-402-a',
+	};
+
+	// Plain object body (e.g. POST /v1/validate)
+	assert.deepEqual(
+		helpers.extractApiProblem({
+			message: 'Request failed with status code 402',
+			response: { status: 402, data: rfc402 },
+		}),
+		{
+			error: 'Ihr Guthaben reicht für diesen Vorgang nicht aus.',
+			statusCode: 402,
+			code: 'insufficient_credits',
+			detail: 'Ihr Guthaben reicht für diesen Vorgang nicht aus.',
+			requestId: 'req-402-a',
+		},
+	);
+
+	// ArrayBuffer body (e.g. binary POST /v1/visualize or /v1/conversions/{id}/confirm)
+	const encodedBuf = Buffer.from(JSON.stringify(rfc402), 'utf8');
+	const ab = encodedBuf.buffer.slice(encodedBuf.byteOffset, encodedBuf.byteOffset + encodedBuf.byteLength);
+	assert.deepEqual(
+		helpers.extractApiProblem({
+			message: 'Request failed with status code 402',
+			httpCode: '402',
+			response: { status: 402, data: ab, headers: { 'x-request-id': 'req-hdr-402' } },
+		}),
+		{
+			error: 'Ihr Guthaben reicht für diesen Vorgang nicht aus.',
+			statusCode: 402,
+			code: 'insufficient_credits',
+			detail: 'Ihr Guthaben reicht für diesen Vorgang nicht aus.',
+			requestId: 'req-402-a',
+		},
+	);
+
+	// Buffer body with 403 plan_without_conversion + header request ID fallback
+	const rfc403 = Buffer.from(
+		JSON.stringify({
+			code: 'plan_without_conversion',
+			detail: 'Reguläre Umwandlungen sind ab dem Tarif Starter enthalten.',
+		}),
+		'utf8',
+	);
+	assert.deepEqual(
+		helpers.extractApiProblem({
+			message: 'Forbidden',
+			cause: {
+				statusCode: 403,
+				response: {
+					statusCode: 403,
+					body: rfc403,
+					headers: { 'X-Request-Id': 'req-403-hdr' },
+				},
+			},
+		}),
+		{
+			error: 'Reguläre Umwandlungen sind ab dem Tarif Starter enthalten.',
+			statusCode: 403,
+			code: 'plan_without_conversion',
+			detail: 'Reguläre Umwandlungen sind ab dem Tarif Starter enthalten.',
+			requestId: 'req-403-hdr',
+		},
+	);
+
+	// Plain Error fallback
+	assert.deepEqual(helpers.extractApiProblem(new Error('Network timeout')), {
+		error: 'Network timeout',
+	});
+});

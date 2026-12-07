@@ -138,3 +138,120 @@ export function parseBufferBody(body: unknown): Buffer {
 	}
 	return Buffer.alloc(0);
 }
+
+export interface ApiProblemOutput extends IDataObject {
+	error: string;
+	statusCode?: number;
+	code?: string;
+	detail?: string;
+	requestId?: string;
+}
+
+function tryDecodeJsonRecord(raw: unknown): Record<string, unknown> | null {
+	if (!raw) {
+		return null;
+	}
+	if (typeof raw === 'object' && !Buffer.isBuffer(raw) && !(raw instanceof ArrayBuffer) && !ArrayBuffer.isView(raw) && !Array.isArray(raw)) {
+		return raw as Record<string, unknown>;
+	}
+	let text = '';
+	if (typeof raw === 'string') {
+		text = raw;
+	} else if (Buffer.isBuffer(raw)) {
+		text = raw.toString('utf8');
+	} else if (raw instanceof ArrayBuffer) {
+		text = Buffer.from(raw).toString('utf8');
+	} else if (ArrayBuffer.isView(raw)) {
+		text = Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength).toString('utf8');
+	}
+	const trimmed = text.trim();
+	if (!trimmed.startsWith('{')) {
+		return null;
+	}
+	try {
+		const parsed: unknown = JSON.parse(trimmed);
+		if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+			return parsed as Record<string, unknown>;
+		}
+		return null;
+	} catch {
+		return null;
+	}
+}
+
+export function extractApiProblem(error: unknown): ApiProblemOutput {
+	const fallbackMessage = error instanceof Error ? error.message : String(error);
+	if (!error || typeof error !== 'object') {
+		return { error: fallbackMessage };
+	}
+
+	const err = error as Record<string, unknown>;
+	const cause = err.cause && typeof err.cause === 'object' ? (err.cause as Record<string, unknown>) : undefined;
+	const response =
+		(err.response && typeof err.response === 'object' ? (err.response as Record<string, unknown>) : undefined) ??
+		(cause?.response && typeof cause.response === 'object'
+			? (cause.response as Record<string, unknown>)
+			: undefined);
+
+	const rawStatus =
+		err.httpCode ?? err.statusCode ?? response?.status ?? response?.statusCode ?? cause?.statusCode;
+	let statusCode: number | undefined;
+	if (typeof rawStatus === 'number' && Number.isFinite(rawStatus)) {
+		statusCode = rawStatus;
+	} else if (typeof rawStatus === 'string') {
+		const parsedStatus = Number.parseInt(rawStatus, 10);
+		if (!Number.isNaN(parsedStatus)) {
+			statusCode = parsedStatus;
+		}
+	}
+
+	const bodyCandidates: unknown[] = [
+		response?.data,
+		response?.body,
+		err.body,
+		cause?.body,
+		err.description,
+	];
+	let problem: Record<string, unknown> | null = null;
+	for (const candidate of bodyCandidates) {
+		const decoded = tryDecodeJsonRecord(candidate);
+		if (decoded && (typeof decoded.detail === 'string' || typeof decoded.code === 'string' || typeof decoded.title === 'string')) {
+			problem = decoded;
+			break;
+		}
+	}
+
+	const code = typeof problem?.code === 'string' && problem.code.trim() ? problem.code.trim() : undefined;
+	const detail =
+		typeof problem?.detail === 'string' && problem.detail.trim()
+			? problem.detail.trim()
+			: typeof problem?.title === 'string' && problem.title.trim()
+				? problem.title.trim()
+				: undefined;
+
+	const responseHeaders =
+		response?.headers && typeof response.headers === 'object'
+			? (response.headers as Record<string, unknown>)
+			: undefined;
+	const requestId =
+		(typeof problem?.request_id === 'string' && problem.request_id.trim()
+			? problem.request_id.trim()
+			: undefined) ?? readHeader(responseHeaders, 'x-request-id');
+
+	const out: ApiProblemOutput = {
+		error: detail ?? fallbackMessage,
+	};
+	if (statusCode !== undefined) {
+		out.statusCode = statusCode;
+	}
+	if (code) {
+		out.code = code;
+	}
+	if (detail) {
+		out.detail = detail;
+	}
+	if (requestId) {
+		out.requestId = requestId;
+	}
+	return out;
+}

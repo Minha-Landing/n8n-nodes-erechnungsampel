@@ -274,3 +274,50 @@ test('conversion:delete removes conversion and respects continueOnFail on errors
 	const [failedOutput] = await node.execute.call(failRun.ctx);
 	assert.match(failedOutput[0].json.error, /valid JSON object/i);
 });
+
+test('invoice:visualize extracts structured RFC 9457 402 problem from ArrayBuffer on continueOnFail', async () => {
+	const node = new ERechnungsAmpel();
+	const problemBuf = Buffer.from(
+		JSON.stringify({
+			code: 'insufficient_credits',
+			detail: 'Nicht genug Guthaben.',
+			request_id: 'req-viz-402',
+		}),
+		'utf8',
+	);
+	const ab = problemBuf.buffer.slice(problemBuf.byteOffset, problemBuf.byteOffset + problemBuf.byteLength);
+
+	const { ctx } = createMockContext({
+		params: {
+			resource: 'invoice',
+			operation: 'visualize',
+			binaryPropertyName: 'data',
+			outputBinaryProperty: 'pdf',
+			language: 'de',
+		},
+		binary: {
+			data: {
+				meta: {
+					mimeType: 'application/xml',
+					fileName: 'rechnung.xml',
+				},
+				buffer: Buffer.from('<Invoice/>'),
+			},
+		},
+		continueOnFail: true,
+		httpHandler: async () => {
+			const err = new Error('Request failed with status code 402');
+			err.response = { status: 402, data: ab };
+			throw err;
+		},
+	});
+
+	const [output] = await node.execute.call(ctx);
+	assert.deepEqual(output[0].json, {
+		error: 'Nicht genug Guthaben.',
+		statusCode: 402,
+		code: 'insufficient_credits',
+		detail: 'Nicht genug Guthaben.',
+		requestId: 'req-viz-402',
+	});
+});

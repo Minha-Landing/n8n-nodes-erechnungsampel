@@ -40,10 +40,14 @@ npm install n8n-nodes-erechnungsampel
 ## Credentials
 
 Create an **eRechnungsAmpel API** credential in n8n:
-- **API Key**: Create a key (`era_live_...`) in your [eRechnungsAmpel Dashboard](https://erechnungsampel.de/dashboard). API access requires the **Pro** plan.
+- **API Key**: Create a key (`era_live_...`) in your [eRechnungsAmpel Dashboard](https://erechnungsampel.de/dashboard/keys). API access is included from the **Free** plan (50 validation credits/month, up to 2 active keys — no credit card required), with higher quotas on **Starter** (500 credits/month, 5 keys) and **Pro** (3,000 credits/month, 20 keys). Regular PDF conversions require Starter or Pro (1 trial conversion included on Free).
 - **Base URL**: `https://api.erechnungsampel.de` (default).
 
 Clicking **Test** in n8n calls `GET /v1/account` and validates your API key without consuming credits.
+
+## Error handling (`Continue On Fail`)
+
+When **Continue On Fail** is enabled on the node, API errors (including binary responses from `Invoice: Visualize as PDF` and `Conversion: Confirm`) are decoded from RFC 9457 JSON into structured item fields: `error`, `statusCode`, `code` (e.g. `insufficient_credits`, `plan_without_conversion`, `invalid_invoice`), `detail`, and `requestId`. This lets batch workflows route `402` or `422` failures cleanly with an **IF** or **Switch** node.
 
 ## Privacy and scope
 

@@ -11,6 +11,7 @@ import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from 'n8
 import {
 	decodeReportHeader,
 	detectInvoiceContentType,
+	extractApiProblem,
 	generateIdempotencyKey,
 	normalizeBaseUrl,
 	parseBufferBody,
@@ -732,9 +733,7 @@ export class ERechnungsAmpel implements INodeType {
 			} catch (error) {
 				if (this.continueOnFail()) {
 					returnData.push({
-						json: {
-							error: error instanceof Error ? error.message : String(error),
-						},
+						json: extractApiProblem(error),
 						pairedItem: { item: i },
 					});
 					continue;
@@ -742,7 +741,15 @@ export class ERechnungsAmpel implements INodeType {
 				if (error instanceof NodeOperationError) {
 					throw new NodeOperationError(this.getNode(), error, { itemIndex: i });
 				}
-				throw new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
+				const problem = extractApiProblem(error);
+				const options: { itemIndex: number; message?: string; description?: string } = { itemIndex: i };
+				if (problem.detail) {
+					options.message = problem.code ? `${problem.code}: ${problem.detail}` : problem.detail;
+				}
+				if (problem.requestId) {
+					options.description = `Request ID: ${problem.requestId}`;
+				}
+				throw new NodeApiError(this.getNode(), error as JsonObject, options);
 			}
 		}
 

@@ -60,10 +60,43 @@ test('credential definition configures Bearer auth and GET /v1/account test requ
 	assert.equal(cred.test.request.method, 'GET');
 });
 
+test('optional parameters live inside Options collections with no unrequired top-level fields', () => {
+	const node = new ERechnungsAmpel();
+	const topLevelNames = node.description.properties.map((prop) => prop.name);
+	assert.equal(topLevelNames.includes('checkVies'), false);
+	assert.equal(topLevelNames.includes('idempotencyKey'), false);
+	assert.equal(topLevelNames.includes('language'), false);
+	assert.equal(topLevelNames.includes('waitForCompletion'), false);
+	assert.equal(topLevelNames.includes('maxWaitSeconds'), false);
+
+	const collections = node.description.properties.filter(
+		(prop) => prop.name === 'options' && prop.type === 'collection',
+	);
+	assert.equal(collections.length, 3);
+
+	const validateCollection = collections.find((c) => c.displayOptions?.show?.operation?.includes('validate'));
+	assert.deepEqual(
+		validateCollection.options.map((o) => o.name),
+		['checkVies', 'language'],
+	);
+
+	const createCollection = collections.find((c) => c.displayOptions?.show?.operation?.includes('create'));
+	assert.deepEqual(
+		createCollection.options.map((o) => o.name),
+		['idempotencyKey', 'language', 'maxWaitSeconds', 'waitForCompletion'],
+	);
+
+	const sharedCollection = collections.find((c) => c.displayOptions?.show?.operation?.includes('visualize'));
+	assert.deepEqual(
+		sharedCollection.options.map((o) => o.name),
+		['language'],
+	);
+});
+
 test('account:get retrieves plan, credits, and tariffs without spending credits', async () => {
 	const node = new ERechnungsAmpel();
 	const { ctx, calls } = createMockContext({
-		params: { resource: 'account', operation: 'get', language: 'en' },
+		params: { resource: 'account', operation: 'get', options: { language: 'en' } },
 		httpHandler: async () => ({
 			statusCode: 200,
 			headers: { 'x-request-id': 'req-acc-1' },
@@ -88,7 +121,7 @@ test('invoice:validate sends raw XML bytes and parses validation report JSON', a
 	const node = new ERechnungsAmpel();
 	const xmlBuffer = Buffer.from('<?xml version="1.0"?><CrossIndustryInvoice/>');
 	const { ctx, calls } = createMockContext({
-		params: { resource: 'invoice', operation: 'validate', binaryPropertyName: 'invoice', language: 'de' },
+		params: { resource: 'invoice', operation: 'validate', binaryPropertyName: 'invoice' },
 		binary: {
 			invoice: {
 				meta: { mimeType: 'application/xml', fileName: 're-2026.xml' },
@@ -105,6 +138,7 @@ test('invoice:validate sends raw XML bytes and parses validation report JSON', a
 	const [output] = await node.execute.call(ctx);
 	assert.equal(calls[0].method, 'POST');
 	assert.equal(calls[0].url, 'https://api.erechnungsampel.de/v1/validate');
+	assert.equal(calls[0].headers['Accept-Language'], 'de');
 	assert.equal(calls[0].headers['Content-Type'], 'application/xml');
 	assert.equal(Buffer.compare(calls[0].body, xmlBuffer), 0);
 	assert.equal(output[0].json.traffic_light, 'green');
@@ -119,8 +153,10 @@ test('invoice:validate sends check_vies query & header when Check EU VAT ID via 
 			resource: 'invoice',
 			operation: 'validate',
 			binaryPropertyName: 'invoice',
-			checkVies: true,
-			language: 'de',
+			options: {
+				checkVies: true,
+				language: 'en',
+			},
 		},
 		binary: {
 			invoice: {
@@ -147,6 +183,7 @@ test('invoice:validate sends check_vies query & header when Check EU VAT ID via 
 
 	const [output] = await node.execute.call(ctx);
 	assert.equal(calls[0].url, 'https://api.erechnungsampel.de/v1/validate?check_vies=true');
+	assert.equal(calls[0].headers['Accept-Language'], 'en');
 	assert.equal(calls[0].headers['X-Erechnung-Check-Vies'], '1');
 	assert.equal(output[0].json.checks.iban.status, 'valid');
 	assert.equal(output[0].json.checks.vat_ids[0].status, 'valid');
@@ -162,7 +199,7 @@ test('invoice:visualize returns readable PDF binary and parsed X-Erechnung-* hea
 			operation: 'visualize',
 			binaryPropertyName: 'data',
 			outputBinaryProperty: 'readablePdf',
-			language: 'de',
+			options: { language: 'de' },
 		},
 		binary: {
 			data: {
@@ -210,9 +247,11 @@ test('conversion:create submits raw PDF with Idempotency-Key and returns immedia
 			resource: 'conversion',
 			operation: 'create',
 			binaryPropertyName: 'data',
-			idempotencyKey: 'job-001',
-			waitForCompletion: false,
-			language: 'de',
+			options: {
+				idempotencyKey: 'job-001',
+				language: 'de',
+				waitForCompletion: false,
+			},
 		},
 		binary: {
 			data: {
@@ -250,7 +289,7 @@ test('conversion:confirm posts confirmed JSON, decodes X-Erechnung-Report, and o
 			outputFormat: 'xrechnung-cii',
 			outputBinaryProperty: 'einvoice',
 			invoiceFields: JSON.stringify({ 'BT-1': 'RE-2026-01' }),
-			language: 'en',
+			options: { language: 'en' },
 		},
 		httpHandler: async () => ({
 			statusCode: 200,
@@ -267,6 +306,7 @@ test('conversion:confirm posts confirmed JSON, decodes X-Erechnung-Report, and o
 
 	const [output] = await node.execute.call(ctx);
 	assert.equal(calls[0].url, 'https://api.erechnungsampel.de/v1/conversions/0123456789abcdef0123456789abcdef/confirm');
+	assert.equal(calls[0].headers['Accept-Language'], 'en');
 	assert.deepEqual(JSON.parse(calls[0].body), {
 		format: 'xrechnung-cii',
 		invoice: { 'BT-1': 'RE-2026-01' },
@@ -334,7 +374,7 @@ test('invoice:visualize extracts structured RFC 9457 402 problem from ArrayBuffe
 			operation: 'visualize',
 			binaryPropertyName: 'data',
 			outputBinaryProperty: 'pdf',
-			language: 'de',
+			options: { language: 'de' },
 		},
 		binary: {
 			data: {

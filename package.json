@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-erechnungsampel",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Validate, visualize, and convert German e-invoices (XRechnung and ZUGFeRD/Factur-X) with the official KoSIT validator via eRechnungsAmpel.",
   "keywords": [
     "n8n-community-node-package",
@@ -37,12 +37,18 @@
     "scan": "npx --yes @n8n/scan-community-package n8n-nodes-erechnungsampel",
     "test": "node --test test/*.test.mjs"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "n8n": {
     "n8nNodesApiVersion": 1,
     "strict": true,
-    "credentials": ["dist/credentials/ERechnungsAmpelApi.credentials.js"],
-    "nodes": ["dist/nodes/ERechnungsAmpel/ERechnungsAmpel.node.js"]
+    "credentials": [
+      "dist/credentials/ERechnungsAmpelApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/ERechnungsAmpel/ERechnungsAmpel.node.js"
+    ]
   },
   "peerDependencies": {
     "n8n-workflow": "*"
@@ -54,6 +60,11 @@
     "n8n-workflow": "*",
     "typescript": "^5.8.3"
   },
-  "publishConfig": { "access": "public", "provenance": true },
-  "engines": { "node": ">=20.15" }
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=20.15"
+  }
 }

@@ -183,20 +183,6 @@ export class ERechnungsAmpel implements INodeType {
 				description: 'Name of the binary property containing the XRechnung XML or ZUGFeRD PDF file',
 			},
 			{
-				displayName: 'Check EU VAT ID via VIES',
-				name: 'checkVies',
-				type: 'boolean',
-				default: false,
-				displayOptions: {
-					show: {
-						resource: ['invoice'],
-						operation: ['validate'],
-					},
-				},
-				description:
-					'Whether to additionally verify seller and buyer EU VAT IDs live against the European Commission VIES registry',
-			},
-			{
 				displayName: 'Input Binary Field',
 				name: 'binaryPropertyName',
 				type: 'string',
@@ -239,54 +225,6 @@ export class ERechnungsAmpel implements INodeType {
 					},
 				},
 				description: 'Name of the binary property where the generated XRechnung XML or ZUGFeRD PDF will be stored',
-			},
-
-			// Conversion Create fields
-			{
-				displayName: 'Idempotency Key',
-				name: 'idempotencyKey',
-				type: 'string',
-				default: '',
-				displayOptions: {
-					show: {
-						resource: ['conversion'],
-						operation: ['create'],
-					},
-				},
-				description:
-					'Optional unique key (ASCII printable characters) to make retries safe. Leave empty to generate one automatically.',
-			},
-			{
-				displayName: 'Wait for Extraction',
-				name: 'waitForCompletion',
-				type: 'boolean',
-				default: true,
-				displayOptions: {
-					show: {
-						resource: ['conversion'],
-						operation: ['create'],
-					},
-				},
-				description:
-					'Whether to poll until extraction finishes (status ready or failed) instead of returning immediately with status processing',
-			},
-			{
-				displayName: 'Max Wait Time (Seconds)',
-				name: 'maxWaitSeconds',
-				type: 'number',
-				typeOptions: {
-					minValue: 5,
-					maxValue: 300,
-				},
-				default: 60,
-				displayOptions: {
-					show: {
-						resource: ['conversion'],
-						operation: ['create'],
-						waitForCompletion: [true],
-					},
-				},
-				description: 'Maximum time in seconds to wait for PDF field extraction to complete',
 			},
 
 			// Conversion ID for get, confirm, delete
@@ -355,29 +293,142 @@ export class ERechnungsAmpel implements INodeType {
 					'Reviewed EN 16931 invoice object (BT/BG keys from the conversion draft). Only send after human or rule-based review.',
 			},
 
-			// Shared optional language setting
+			// Optional fields collection — Invoice: Validate
 			{
-				displayName: 'Language',
-				name: 'language',
-				type: 'options',
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add option',
+				default: {},
 				displayOptions: {
 					show: {
-						resource: ['account', 'conversion', 'invoice'],
-						operation: ['confirm', 'create', 'get', 'validate', 'visualize'],
+						resource: ['invoice'],
+						operation: ['validate'],
 					},
 				},
 				options: [
 					{
-						name: 'English',
-						value: 'en',
+						displayName: 'Check EU VAT ID via VIES',
+						name: 'checkVies',
+						type: 'boolean',
+						default: false,
+						description:
+							'Whether to additionally verify seller and buyer EU VAT IDs live against the European Commission VIES registry',
 					},
 					{
-						name: 'German',
-						value: 'de',
+						displayName: 'Language',
+						name: 'language',
+						type: 'options',
+						options: [
+							{
+								name: 'English',
+								value: 'en',
+							},
+							{
+								name: 'German',
+								value: 'de',
+							},
+						],
+						default: 'de',
+						description: 'Language for validation rule explanations and error messages (Accept-Language header)',
 					},
 				],
-				default: 'de',
-				description: 'Language for validation rule explanations and error messages (Accept-Language header)',
+			},
+
+			// Optional fields collection — Conversion: Create
+			{
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add option',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['conversion'],
+						operation: ['create'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Idempotency Key',
+						name: 'idempotencyKey',
+						type: 'string',
+						default: '',
+						description:
+							'Unique key (ASCII printable characters) to make retries safe. Leave empty to generate one automatically.',
+					},
+					{
+						displayName: 'Language',
+						name: 'language',
+						type: 'options',
+						options: [
+							{
+								name: 'English',
+								value: 'en',
+							},
+							{
+								name: 'German',
+								value: 'de',
+							},
+						],
+						default: 'de',
+						description: 'Language for validation rule explanations and error messages (Accept-Language header)',
+					},
+					{
+						displayName: 'Max Wait Time (Seconds)',
+						name: 'maxWaitSeconds',
+						type: 'number',
+						typeOptions: {
+							minValue: 5,
+							maxValue: 300,
+						},
+						default: 60,
+						description:
+							'Maximum time in seconds to wait for PDF field extraction to complete when Wait for Extraction is enabled',
+					},
+					{
+						displayName: 'Wait for Extraction',
+						name: 'waitForCompletion',
+						type: 'boolean',
+						default: true,
+						description:
+							'Whether to poll until extraction finishes (status ready or failed) instead of returning immediately with status processing',
+					},
+				],
+			},
+
+			// Optional fields collection — Account: Get, Invoice: Visualize, Conversion: Get & Confirm
+			{
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add option',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['account', 'conversion', 'invoice'],
+						operation: ['confirm', 'get', 'visualize'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Language',
+						name: 'language',
+						type: 'options',
+						options: [
+							{
+								name: 'English',
+								value: 'en',
+							},
+							{
+								name: 'German',
+								value: 'de',
+							},
+						],
+						default: 'de',
+						description: 'Language for validation rule explanations and error messages (Accept-Language header)',
+					},
+				],
 			},
 		],
 	};
@@ -394,7 +445,8 @@ export class ERechnungsAmpel implements INodeType {
 				const operation = this.getNodeParameter('operation', i) as string;
 
 				if (resource === 'account' && operation === 'get') {
-					const language = this.getNodeParameter('language', i, 'de') as string;
+					const options = this.getNodeParameter('options', i, {}) as IDataObject;
+					const language = (options.language as string) || 'de';
 					const response = (await this.helpers.httpRequestWithAuthentication.call(
 						this,
 						'eRechnungsAmpelApi',
@@ -420,8 +472,9 @@ export class ERechnungsAmpel implements INodeType {
 
 				if (resource === 'invoice' && operation === 'validate') {
 					const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
-					const checkVies = this.getNodeParameter('checkVies', i, false) as boolean;
-					const language = this.getNodeParameter('language', i, 'de') as string;
+					const options = this.getNodeParameter('options', i, {}) as IDataObject;
+					const checkVies = Boolean(options.checkVies);
+					const language = (options.language as string) || 'de';
 					const binaryMeta = this.helpers.assertBinaryData(i, binaryPropertyName);
 					const fileBuffer = await this.helpers.getBinaryDataBuffer(i, binaryPropertyName);
 					const contentType = detectInvoiceContentType(
@@ -470,7 +523,8 @@ export class ERechnungsAmpel implements INodeType {
 				if (resource === 'invoice' && operation === 'visualize') {
 					const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
 					const outputBinaryProperty = this.getNodeParameter('outputBinaryProperty', i) as string;
-					const language = this.getNodeParameter('language', i, 'de') as string;
+					const options = this.getNodeParameter('options', i, {}) as IDataObject;
+					const language = (options.language as string) || 'de';
 					const binaryMeta = this.helpers.assertBinaryData(i, binaryPropertyName);
 					const fileBuffer = await this.helpers.getBinaryDataBuffer(i, binaryPropertyName);
 					const contentType = detectInvoiceContentType(
@@ -529,11 +583,16 @@ export class ERechnungsAmpel implements INodeType {
 
 				if (resource === 'conversion' && operation === 'create') {
 					const binaryPropertyName = this.getNodeParameter('binaryPropertyName', i) as string;
-					const language = this.getNodeParameter('language', i, 'de') as string;
-					const rawIdempotencyKey = (this.getNodeParameter('idempotencyKey', i, '') as string).trim();
-					const waitForCompletion = this.getNodeParameter('waitForCompletion', i, true) as boolean;
+					const options = this.getNodeParameter('options', i, {}) as IDataObject;
+					const language = (options.language as string) || 'de';
+					const rawIdempotencyKey =
+						typeof options.idempotencyKey === 'string' ? options.idempotencyKey.trim() : '';
+					const waitForCompletion =
+						options.waitForCompletion === undefined ? true : Boolean(options.waitForCompletion);
 					const maxWaitSeconds = waitForCompletion
-						? (this.getNodeParameter('maxWaitSeconds', i, 60) as number)
+						? typeof options.maxWaitSeconds === 'number'
+							? options.maxWaitSeconds
+							: 60
 						: 0;
 
 					this.helpers.assertBinaryData(i, binaryPropertyName);
@@ -595,7 +654,8 @@ export class ERechnungsAmpel implements INodeType {
 
 				if (resource === 'conversion' && operation === 'get') {
 					const conversionId = parseConversionId(this.getNodeParameter('conversionId', i) as string);
-					const language = this.getNodeParameter('language', i, 'de') as string;
+					const options = this.getNodeParameter('options', i, {}) as IDataObject;
+					const language = (options.language as string) || 'de';
 					if (!conversionId) {
 						throw new NodeOperationError(this.getNode(), 'Conversion ID is required.', { itemIndex: i });
 					}
@@ -628,7 +688,8 @@ export class ERechnungsAmpel implements INodeType {
 					const outputFormat = this.getNodeParameter('outputFormat', i) as string;
 					const outputBinaryProperty = this.getNodeParameter('outputBinaryProperty', i) as string;
 					const rawInvoiceFields = this.getNodeParameter('invoiceFields', i);
-					const language = this.getNodeParameter('language', i, 'de') as string;
+					const options = this.getNodeParameter('options', i, {}) as IDataObject;
+					const language = (options.language as string) || 'de';
 
 					if (!conversionId) {
 						throw new NodeOperationError(this.getNode(), 'Conversion ID is required.', { itemIndex: i });
